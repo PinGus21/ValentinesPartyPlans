@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Valentine Invite</title>
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+  height: 100%;
+  width: 100%;
+}
+
+canvas {
+  display: block;
+  margin: 0 auto;
+  background: linear-gradient(to top, #ff9eb5, #ffe6f0);
+  width: 100%;
+  height: 100%;
+}
+
+#inviteScreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  overflow: hidden;
+  background-color: #ffb3c1; /* pink background */
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+#note {
+  background-color: #f5e6c4; /* beige paper */
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0px 0px 20px rgba(0,0,0,0.2);
+  font-size: 5vw;
+  color: #d63384;
+  max-width: 90%;
+  max-height: 60%;
+  overflow-y: auto; /* scrollable */
+  white-space: pre-wrap;
+  text-align: left;
+  line-height: 1.4;
+}
+
+#buttons {
+  display: none;
+  margin-top: 20px;
+}
+
+button {
+  padding: 3vw 5vw;
+  margin: 10px;
+  font-size: 4vw;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  background: white;
+  transition: transform 0.2s;
+}
+
+button:hover {
+  transform: scale(1.1);
+  background: #ff6f91;
+  color: white;
+}
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+  <source src="background.mp3" type="audio/mpeg">
+</audio>
+
+<canvas id="scene"></canvas>
+
+<div id="inviteScreen">
+  <div id="note"></div>
+  <div id="buttons">
+    <button onclick="yesClicked()">Yes</button>
+    <button onclick="noClicked()">No</button>
+  </div>
+</div>
+
+<script>
+// --------------------
+// Responsive canvas
+// --------------------
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// --------------------
+// Images
+// --------------------
+const bgImg = new Image(); bgImg.src = "background.png";
+const boyImg = new Image(); boyImg.src = "boy.png";
+const girlImg = new Image(); girlImg.src = "girl.png";
+const envelopeImg = new Image(); envelopeImg.src = "envelope.png";
+const heartImg = new Image(); heartImg.src = "heart.png";
+
+// --------------------
+// Music
+// --------------------
+const bgMusic = document.getElementById("bgMusic");
+document.body.addEventListener('click', function startMusic() {
+  bgMusic.play().catch(()=>{});
+  document.body.removeEventListener('click', startMusic);
+});
+
+// --------------------
+// Animation variables
+// --------------------
+let boyX = -0.1*canvas.width;
+let girlX = 0.7*canvas.width;
+let envelopeX = boyX + 0.07*canvas.width;
+let state = "walking";
+let hearts = [];
+
+// --------------------
+// Floating hearts
+// --------------------
+function createHeart(x,y){
+  hearts.push({
+    x:x,
+    y:y,
+    size:Math.random()*canvas.width*0.02 + canvas.width*0.01,
+    speedY:Math.random()*0.5 + 0.2,
+    alpha:Math.random()*0.5 + 0.5
+  });
+}
+for(let i=0;i<40;i++){
+  createHeart(Math.random()*canvas.width, Math.random()*canvas.height);
+}
+
+function drawHearts(){
+  for(let i=0;i<hearts.length;i++){
+    const h = hearts[i];
+    ctx.globalAlpha = h.alpha;
+    ctx.drawImage(heartImg,h.x,h.y,h.size,h.size);
+    h.y -= h.speedY;
+    h.alpha -= 0.001;
+    if(h.alpha <= 0){
+      h.x = Math.random()*canvas.width;
+      h.y = canvas.height + Math.random()*50;
+      h.alpha = Math.random()*0.5 + 0.5;
+      h.speedY = Math.random()*0.5 + 0.2;
+      h.size = Math.random()*canvas.width*0.02 + canvas.width*0.01;
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// --------------------
+// Draw Scene
+// --------------------
+function drawBackground(){
+  if(bgImg.complete) ctx.drawImage(bgImg,0,0,canvas.width,canvas.height);
+  else { ctx.fillStyle="#ffb3c1"; ctx.fillRect(0,0,canvas.width,canvas.height);}
+  ctx.fillStyle="#ff6f91"; ctx.fillRect(0,canvas.height*0.78,canvas.width,canvas.height*0.22);
+}
+
+function drawGirl(){
+  let w = canvas.width*0.13;
+  let h = canvas.height*0.45;
+  if(girlImg.complete) ctx.drawImage(girlImg,girlX,canvas.height*0.55, w,h);
+  else{
+    ctx.fillStyle="pink";
+    ctx.fillRect(girlX,canvas.height*0.55,w,h*0.5);
+    ctx.beginPath();
+    ctx.arc(girlX + w/2, canvas.height*0.55 - w/6, w/6,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawBoy(){
+  let w = canvas.width*0.13;
+  let h = canvas.height*0.45;
+  if(boyImg.complete) ctx.drawImage(boyImg,boyX,canvas.height*0.55,w,h);
+  else{
+    ctx.fillStyle="blue";
+    ctx.fillRect(boyX,canvas.height*0.55,w,h*0.5);
+    ctx.beginPath();
+    ctx.arc(boyX + w/2, canvas.height*0.55 - w/6, w/6,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  let envHeight = h*0.175 + Math.sin(Date.now()/200)*10;
+  let envWidth = w*0.4;
+  ctx.drawImage(envelopeImg,envelopeX,canvas.height*0.6,envWidth,envHeight);
+}
+
+// --------------------
+// Animate
+// --------------------
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBackground();
+  drawGirl();
+
+  if(state==="walking"){
+    boyX += canvas.width*0.002; // steady
+    boyX += Math.sin(Date.now()/150)*0.5*canvas.width/900; // tiny shy wobble
+    envelopeX = boyX + canvas.width*0.07;
+    if(boyX >= 0.55*canvas.width) state="handoff";
+  } else if(state==="handoff"){
+    if(envelopeX < girlX + canvas.width*0.03) envelopeX += canvas.width*0.003;
+    else{
+      for(let i=0;i<15;i++) createHeart(girlX+0.05*canvas.width,canvas.height*0.55);
+      setTimeout(showInvite,1000);
+      state="waiting";
+    }
+  }
+
+  drawBoy();
+  drawHearts();
+
+  if(state!=="done") requestAnimationFrame(animate);
+}
+
+// --------------------
+// Invite message
+// --------------------
+const messageText = `Hi Love,
+
+I know I’m not always the best, and we’ve probably said this a million times by now, but I want you to know that I’m always striving to be the better for you. There’s no one else I’d rather have by my side. With that said, I really want to officially ask—will you be my Valentine?
+
+I’ve already planned a little pre-dinner date for us at Cafe Uno in Dapitan. I want this to be a completely stress-free night for you, so I’ll be taking care of everything.
+
+Since I know you’ll be coming straight from school, please don’t worry about a dress code or changing clothes. Just come as you are, wear your best face, and get ready to have a great time with this handsome fellow.
+
+For the logistics, I have two ideas in mind depending on what’s easier for you:
+
+We can take an InDrive together from Gastambide straight to the cafe.
+
+Or, if it’s more convenient, we can meet there and I’ll take an InDrive with you from Cafe Uno to the nearest LRT station after our date.
+
+I’m also totally open to any other suggestions if you have a different route in mind!
+
+I’m really looking forward to this. Let me know what you think.`;
+
+function showInvite(){
+  document.getElementById("inviteScreen").style.display="flex";
+  const note=document.getElementById("note");
+  let index=0;
+
+  function typeLetter(){
+    if(index<messageText.length){
+      note.innerHTML += messageText[index];
+      index++;
+      setTimeout(typeLetter,50);
+    } else {
+      document.getElementById("buttons").style.display="block";
+    }
+  }
+  typeLetter();
+  state="done";
+}
+
+// --------------------
+// Buttons
+// --------------------
+function yesClicked(){
+  const invite=document.getElementById("inviteScreen");
+  invite.style.background = "linear-gradient(45deg, #ff9eb5, #ffe6f0, #ffd6a5, #ffb3c4)";
+  invite.innerHTML = `
+    <img src="yippee.gif" style="width:30vw; height:auto; margin-bottom:2vh;">
+    <h1 style="color:#ff1a75; text-shadow:2px 2px 5px #fff;">Yeyyy I love you bebii mwa mwa mwa 💕</h1>
+  `;
+  for(let i=0;i<80;i++) createHeart(Math.random()*canvas.width, Math.random()*canvas.height);
+  animateHeartsParticles();
+}
+
+function noClicked(){
+  alert("Try again 😅");
+}
+
+function animateHeartsParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBackground();
+  drawGirl();
+  drawBoy();
+  drawHearts();
+  if(hearts.length>0) requestAnimationFrame(animateHeartsParticles);
+}
+
+// --------------------
+// Start
+// --------------------
+animate();
+</script>
+
+</body>
+</html>
